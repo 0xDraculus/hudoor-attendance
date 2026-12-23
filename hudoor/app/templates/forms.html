@@ -1,0 +1,4 @@
+{% from 'icons.jinja' import icon %}
+{% macro token() %}<input type="hidden" name="csrf" value="{{csrf}}">{% endmacro %}
+{% macro active(obj) %}<label class="check"><input type="checkbox" name="active" value="1" {% if not obj or obj.active %}checked{% endif %}> نشط</label>{% endmacro %}
+{% macro method(m) %}<span class="method">{{icon({'face':'scan-face','finger':'fingerprint','card':'credit-card','pin':'key-round'}.get(m,'circle-help'),'sm')}}{{labels[m]}}</span>{% endmacro %}

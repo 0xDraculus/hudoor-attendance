@@ -1,0 +1,21 @@
+{% extends 'base.html' %}{% from 'forms.html' import token with context %}
+{% macro shift_form(t) %}
+<form action="/manage/shift" method="post">{{token()}}<input type="hidden" name="id" value="{{t.id if t else ''}}">
+<div class="fields"><label>اسم الوردية<input name="name" required value="{{t.name if t else ''}}"></label>
+<label>البداية<input name="start" type="time" required value="{{t.start|clock if t else '08:30'}}"></label>
+<label>النهاية<input name="end" type="time" required value="{{t.end|clock if t else '16:30'}}"></label>
+<label>السماح بالدقائق<input name="grace" type="number" min="0" max="720" required value="{{t.grace if t else 15}}"></label>
+<button>{{'حفظ' if t else 'إضافة'}}</button></div></form>
+{% endmacro %}
+{% block body %}
+<div class="heading"><h1>الدوام والعطل</h1></div>
+<section class="panel"><h2>الورديات اليومية</h2><p>يُحتسب التأخير {{'من بداية الوردية بعد تجاوز السماح' if policy=='full' else 'من نهاية فترة السماح'}}. تعديل القواعد يعيد حساب التقارير السابقة.</p>
+{% for t in shifts %}{{shift_form(t)}}{% endfor %}
+<details><summary>إضافة وردية</summary>{{shift_form(none)}}</details></section>
+<section class="panel"><h2>العطلة الأسبوعية</h2><p>لتغييرها عدّل WEEKEND في ملف الإعداد وأعد التشغيل.</p>
+<div class="actions">{% for name in ['الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'] %}
+<span class="badge {{'holiday' if loop.index0 in weekend else 'present'}}">{{loop.index0}} · {{name}} {{'عطلة' if loop.index0 in weekend else 'عمل'}}</span>{% endfor %}</div></section>
+<section class="panel"><h2>العطل الرسمية</h2>
+<form action="/manage/holiday" method="post">{{token()}}<div class="fields"><label>تاريخ العطلة<input type="date" name="day" required></label><label>المناسبة<input name="name" required></label><button>إضافة عطلة</button></div></form>
+{% for h in holidays %}<form data-confirm="هل تريد حذف هذه العطلة وإعادة احتساب اليوم؟" class="heading" method="post" action="/manage/holiday">{{token()}}<input type="hidden" name="day" value="{{h.day}}"><span>{{h.day}} · {{h.name}}</span><button name="delete" value="1" class="danger">حذف</button></form>{% endfor %}</section>
+{% endblock %}

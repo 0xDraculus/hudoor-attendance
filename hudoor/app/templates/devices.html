@@ -1,0 +1,39 @@
+{% extends 'base.html' %}{% from 'forms.html' import token,active with context %}
+{% macro fields(d) %}
+<form action="/devices/save" method="post">{{token()}}<input type="hidden" name="id" value="{{d.id if d else ''}}">
+<div class="fields">
+<label>اسم الجهاز<input name="name" required maxlength="100" value="{{d.name if d else ''}}"></label>
+<label>الموديل<input dir="ltr" name="model" required value="{{d.model if d else default_model}}"></label>
+<label>عنوان IP<input dir="ltr" name="ip" required value="{{d.ip if d else ''}}"></label>
+<label>منفذ TCP<input name="port" type="number" required min="1" max="65535" value="{{d.port if d else 4370}}"></label>
+<label>الفرع<input name="branch" required value="{{d.branch if d else ''}}"></label>
+{% if not d or not d.needs_key %}<label>مفتاح الاتصال {{'· فارغ للإبقاء عليه' if d else ''}}<input dir="ltr" type="password" autocomplete="new-password" inputmode="numeric" name="key" pattern="[0-9]+" {% if not d %}value="0" required{% endif %}></label>{% endif %}
+{{active(d)}}<button>حفظ الجهاز</button></div></form>
+{% endmacro %}
+{% block body %}
+<div class="heading"><div><small>إدارة الاتصال · TCP/IP</small><h1>أجهزة الحضور</h1></div><button data-dialog="add">إضافة جهاز</button></div>
+<dialog id="add" aria-label="جهاز جديد"><div class="heading"><h2>جهاز جديد</h2><button data-close class="quiet" type="button">إغلاق ×</button></div>{{fields(none)}}</dialog>
+{% if recovered %}<p class="notice">أنت تعمل على نسخة مستقلة من بيانات الحضور. تُحفظ التغييرات الجديدة في هذه النسخة فقط.</p>{% endif %}
+{% if desktop and not info and devices|selectattr("active")|rejectattr("needs_key")|rejectattr("serial")|list %}
+<p class="notice">اختر «اختبار الاتصال» بجانب الجهاز. بعد ظهور رقمه التسلسلي، قارنه بالرقم على الجهاز ثم اختر «مزامنة الآن». يبدأ السحب المجدول للأجهزة التي تم التعرّف عليها فقط.</p>
+{% endif %}
+{% if info %}<section class="panel"><div class="heading"><h2>نتيجة الاتصال · {{tested.name}}</h2><span class="badge {{'absent' if info.drift else 'present'}}">فرق الساعة {{info.seconds}} ثانية {{'· يحتاج ضبطاً' if info.drift else ''}}</span></div>
+<div class="facts">{% for label,k in [('الرقم التسلسلي','serial'),('البرنامج الثابت','firmware'),('المنصة','platform'),('خوارزمية الوجه','face'),('المستخدمون','users'),('السجلات','logs'),('ساعة الجهاز','clock'),('ساعة الخادم','server')] %}<div><small>{{label}}</small><bdi>{{info[k]}}</bdi></div>{% endfor %}</div>
+{% if desktop %}<div class="heading connection-result"><div><h3>نجح الاتصال بالجهاز</h3><small>طابق الرقم التسلسلي مع الجهاز قبل سحب السجلات. قد يتوقف استقبال البصمات مؤقتاً أثناء القراءة.</small></div>
+{% if tested.active %}<form method="post" action="/sync">{{token()}}<input type="hidden" name="device" value="{{tested.id}}"><button {% if busy %}disabled{% endif %}>مزامنة الآن</button></form>{% else %}<small>فعّل الجهاز من إعداداته لإتاحة المزامنة.</small>{% endif %}</div>{% endif %}
+{% for w in info.warnings %}<p class="notice"><bdi>{{w}}</bdi></p>{% endfor %}</section>{% endif %}
+{% for d in devices %}{% set locked = d.needs_key %}<section class="panel">
+<div class="heading"><div><h2>{{d.name}} &nbsp; <span class="badge {{'present' if d.active else 'off'}}">{{'مفعّل' if d.active else 'معطّل'}}</span>{% if locked %} <span class="badge late">يحتاج مفتاح الاتصال</span>{% elif desktop and not d.serial %} <span class="badge late">بانتظار الاختبار</span>{% endif %}</h2>
+<small>{{d.branch}} &nbsp; · &nbsp; <bdi>{{d.model}}</bdi> &nbsp; · &nbsp; <bdi dir="ltr">{{d.ip}}:{{d.port}}</bdi> &nbsp; · &nbsp; <bdi>{{d.serial or 'لم يُفحص بعد'}}</bdi></small></div>
+{% if not locked %}<div class="actions">{% for action,title in [('test','اختبار الاتصال'),('clock','مزامنة وقت الجهاز'),('delete','حذف')] %}
+<form action="/devices/{{action}}" method="post" {% if action=='clock' %}data-confirm="سيتم ضبط ساعة الجهاز حسب توقيت الخادم. هل تريد المتابعة؟"{% elif action=='delete' %}data-confirm="حذف الجهاز غير المرتبط بسجلات؟"{% endif %}>
+{{token()}}<input type="hidden" name="id" value="{{d.id}}"><button class="{{'danger' if action=='delete' else 'quiet' if action=='clock' else ''}}" {% if busy or (action=='clock' and not d.serial) %}disabled{% endif %}>{{title}}</button></form>{% endfor %}</div>{% endif %}</div>
+{% if locked %}
+<p class="intro">تعذّرت قراءة مفتاح الجهاز المحفوظ. توقفت مزامنته مؤقتاً. أدخل مفتاح الاتصال من إعدادات البصمة، وسيُحفظ بعد نجاح الاختبار فقط.</p>
+<form action="/devices/test" method="post" class="fields restore-key">{{token()}}<input type="hidden" name="id" value="{{d.id}}">
+<label>مفتاح الاتصال · Comm Key<input name="key" type="password" dir="ltr" inputmode="numeric" autocomplete="new-password" required maxlength="10" pattern="[0-9]+"></label>
+<button {% if busy %}disabled{% endif %}>اختبار وحفظ المفتاح</button></form>
+{% endif %}
+<details><summary>تعديل الإعدادات</summary>{{fields(d)}}</details></section>
+{% else %}<section class="panel empty">أضف جهازاً ثم اختبر الاتصال قبل المزامنة.</section>{% endfor %}
+{% endblock %}

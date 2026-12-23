@@ -1,0 +1,41 @@
+# Per-installation profiles and credentials
+.env
+.env.*
+!.env.example
+*.env
+*.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+credentials
+selected-profile.txt
+# Attendance data, backups and exports
+data/
+backups/
+Hudoor-LIVE/
+*.sqlite*
+*.db
+*.db-*
+*.sql
+*.bak
+*.xlsx
+*.xls
+*.csv
+*.log
+# Builds, caches and workspaces
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage*
+*.zip
+dist/
+build/
+.DS_Store
+.vscode/
+.idea/
+
+# Generated Windows package
+RUN_HUDOOR_LIVE.cmd

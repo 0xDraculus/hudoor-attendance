@@ -1,0 +1,3 @@
+{% macro icon(key,cl='') -%}<svg aria-hidden="true" class="ic {{cl}}" focusable="false"><use href="#i-{{key}}"></use></svg>{%- endmacro %}
+{% macro logo() -%}<span class="logo" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M8 31V18a12 12 0 1 1 24 0v13M14 31h12" class="arch"/><path d="m14 19 5 5 8-10" class="hand"/></svg></span><span class="word">حضور</span>{%- endmacro %}
+{% macro close() -%}<button type="button" class="ghost square" data-close aria-label="إغلاق">{{icon('x')}}</button>{%- endmacro %}

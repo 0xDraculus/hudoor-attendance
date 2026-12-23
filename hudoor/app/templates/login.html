@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block body %}
+<section class="gate"><div class="art"><div class="clockart" aria-hidden="true"><div class="dial">{{logo()}}</div></div>
+<h2>كل بصمة في وقتها</h2><p>راجِع حضور الموظفين من أول بصمة إلى آخر انصراف.</p></div>
+<div class="login"><h1>سجّل دخولك</h1><p>{{"حساب عرض جاهز. اضغط على زر الدخول للعودة إلى المعاينة." if preview else "استخدم حساب مسؤول الحضور."}}</p>
+{% if error %}<div role="alert" id="login-error" class="notice bad">{{error}}</div>{% endif %}
+<form action="/login" method="post"><input type="hidden" name="csrf" value="{{csrf}}">
+<label>اسم المستخدم<input dir="ltr" name="user" {% if preview %}readonly{% endif %} value="{{'admin' if not preview else 'demo'}}" autocomplete="{{'username' if not preview else 'off'}}" required></label>
+<label for="pass">كلمة المرور</label>
+<div class="control"><input id="pass" {% if preview %}readonly value="demo"{% endif %} dir="ltr" name="password" type="password" required autocomplete="{{'current-password' if not preview else 'off'}}" {% if error %}aria-invalid="true" aria-describedby="login-error"{% endif %}>
+<button type="button" class="ghost square" id="reveal" aria-label="إظهار كلمة المرور" aria-pressed="false">{{icon('eye')}}</button></div>
+<button class="stretch">الدخول إلى لوحة الحضور {{icon('arrow-left','direction')}}</button></form></div></section>{% endblock %}

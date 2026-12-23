@@ -1,0 +1,27 @@
+services:
+  attendance:
+    build:
+      context: .
+      target: service
+    env_file: .env
+    environment:
+      TZ: "${TZ:-Asia/Baghdad}"
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${WEB_PORT:-8000}:8000"
+    volumes:
+      - attendance-data:/srv/hudoor/data
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 5m
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=256m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks: [lan]
+networks:
+  lan:
+    driver: bridge
+volumes:
+  attendance-data:

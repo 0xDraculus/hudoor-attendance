@@ -1,0 +1,8 @@
+{% from "forms.html" import method with context %}
+<section dir="rtl"><h3>{{employee.name}}</h3><div class="line">رقم الموظف <bdi class="employee-id" dir="ltr">{{employee.code}}</bdi> · <bdi>{{day}}</bdi></div>
+<p>الفاصل المعتمد {{debounce}} دقيقة. تبقى جميع القراءات الأصلية ظاهرة.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="سجل البصمات"><table><thead><tr><th>الوقت</th><th>الجهاز</th><th>التحقق</th><th>Verify</th><th>Status</th><th>Punch</th><th>معرّف الجهاز الداخلي (UID)</th><th>الاحتساب</th></tr></thead>
+<tbody>{% for event,keep in items %}<tr><td>{{event.punch_time.time()}}</td><td>{{devices[event.device_id].name}}</td><td>{{method(event.method)}}</td>
+{% for v in [event.verify_mode,event.status,event.punch,event.uid] %}<td>{{v if v is not none else '—'}}</td>{% endfor %}
+<td><span class="badge {{'present' if keep else 'late'}}">{{'معتمدة' if keep else 'ضغط متكرر'}}</span></td></tr>
+{% else %}<tr><td colspan="8">لا توجد بصمات لهذا اليوم</td></tr>{% endfor %}</tbody></table></div></section>

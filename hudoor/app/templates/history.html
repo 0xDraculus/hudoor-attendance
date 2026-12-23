@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block body %}
+<div class="heading"><div><h1>سجل المزامنة</h1><small>{{'عملية جارية · يتم التحديث تلقائياً' if busy else 'كل الأوقات بالتوقيت المحلي'}}</small></div><a class="button quiet" {% if busy %}data-refresh{% endif %} href="/history">تحديث</a></div>
+<section class="panel"><div class="scroll" tabindex="0" role="region" aria-label="سجل العمليات"><table><thead><tr>{% for h in ['وقت البدء','الجهاز','المصدر','الفترة','مقروء','ضمن الفترة','جديد','المدة بالثواني','النتيجة','التفاصيل'] %}<th>{{h}}</th>{% endfor %}</tr></thead>
+<tbody>{% for h in items %}<tr><td dir="ltr">{{h.started}}</td><td>{{h.name}}</td><td>{{{'manual':'يدوي','scheduled':'مجدول','demo':'تجريبي'}.get(h.source,h.source)}}</td><td dir="ltr">{{h.period}}</td>
+<td>{{h.fetched}}</td><td>{{h.selected}}</td><td>{{h.inserted}}</td><td>{{h.duration}}</td>
+<td><span class="badge {{'absent' if h.state=='error' else 'present'}}">{{{'ok':'نجحت','running':'جارية','error':'فشلت'}[h.state]}}</span></td>
+<td class="wraptext"><bdi>{{h.error or '—'}}</bdi></td></tr>{% else %}<tr><td colspan="10">لم تبدأ المزامنة بعد</td></tr>{% endfor %}</tbody></table></div>
+<div class="actions">{% if number>1 %}<a class="button quiet" href="?p={{number-1}}">السابق</a>{% endif %}<small>{{number}}</small>{% if more %}<a class="button quiet" href="?p={{number+1}}">التالي</a>{% endif %}</div></section>
+{% endblock %}

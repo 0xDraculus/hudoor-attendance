@@ -1,0 +1,39 @@
+{% from "icons.jinja" import icon,logo,close %}
+{% set signed=request.session.get("admin") and request.url.path!='/login' %}
+{% set links=[('/','نظرة عامة','layout-dashboard'),('/employees','الموظفون','users-round'),('/devices','الأجهزة','scan-face'),('/rules','الدوام والعطل','calendar-days'),('/history','سجل المزامنة','history')] %}
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حضور · {% for route,name,ic in links if route==request.url.path %}{{name}}{% else %}تسجيل الدخول{% endfor %}</title>
+{% if cdn and not preview %}<script defer src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.13"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.9/dist/cdn.min.js"></script>{% endif %}
+<script src="/static/theme.js"></script><link rel="stylesheet" href="/static/fonts.css"><link rel="stylesheet" href="/static/tokens.css"><link rel="stylesheet" href="/static/style.css">
+<script src="/static/ui.js" defer></script></head>
+<body>
+{% include "icons.html" %}
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<header class="mast"><div class="wrap bar">
+{% if signed %}<button id="hamburger" class="ghost square" aria-label="القائمة الرئيسية" aria-expanded="false" aria-controls="nav">{{icon('menu')}}</button>{% endif %}
+<a class="brand" aria-label="حضور، الرئيسية" href="{{'/' if signed else '/login'}}">{{logo()}}</a>
+{% if signed %}<nav id="nav" aria-label="الرئيسية">{% for route,name,ic in links %}<a href="{{route}}" {% if request.url.path==route %}aria-current="page"{% endif %}>{{icon(ic)}}{{name}}</a>{% endfor %}</nav>{% endif %}
+<div class="utility">
+{% if mock %}<span class="demo">{{'معاينة' if preview else 'تجريبي'}}</span>{% else %}<span class="demo live-mode" title="الوضع الحقيقي. تحقّق من اتصال كل جهاز عبر الاختبار.">حقيقي · <bdi dir="ltr">LIVE</bdi></span>{% endif %}
+<button class="ghost square" data-theme-toggle aria-label="تبديل المظهر" title="تبديل المظهر">{{icon('moon','night')}}{{icon('sun','day')}}</button>
+{% if signed %}<button class="ghost square" data-dialog="help" aria-label="دليل الاستخدام" title="دليل الاستخدام">{{icon('circle-help')}}</button>
+<form method="post" action="/logout"><input type="hidden" name="csrf" value="{{csrf}}"><button class="ghost square" aria-label="تسجيل الخروج" title="تسجيل الخروج">{{icon('log-out','direction')}}</button></form>{% endif %}
+</div></div></header>
+<main class="wrap" id="main" tabindex="-1">
+{% if flash %}<div class="notice" role="status">{{icon('info')}}<bdi>{{flash}}</bdi></div>{% endif %}
+{% block body %}{% endblock %}
+</main>
+<footer class="wrap page-foot"><div><span class="stamp">{{logo()}}</span><span>للاستخدام الداخلي</span></div><div><bdi dir="ltr">{{timezone}}</bdi><span>المزامنة اليومية <bdi>{{schedule}}</bdi></span>{% if signed %}<button class="ghost" data-dialog="help">دليل الاستخدام</button>{% endif %}</div></footer>
+{% if signed %}
+<dialog id="drawer" aria-labelledby="raw-title"><div class="heading"><h2 id="raw-title">تفاصيل البصمات</h2>{{close()}}</div><div id="raw-content" aria-live="polite"></div></dialog>
+<dialog id="help" aria-labelledby="guide-title"><div class="heading"><h2 id="guide-title">دليل الاستخدام</h2>{{close()}}</div>
+<p class="intro">طابق الرقم قبل الاسم، راجع كل بصمة، ثم صدّر ما اخترت.</p>
+{% include 'faq.html' %}
+<p>بيانات الحضور خاصة. احفظ التقارير في مساحة مخصصة للمصرّح لهم فقط.</p>
+<button data-close type="button">العودة إلى {{'السجل' if request.url.path=='/' else 'الصفحة'}}</button></dialog>{% endif %}
+<div class="toast" role="status" hidden></div>
+</body></html>

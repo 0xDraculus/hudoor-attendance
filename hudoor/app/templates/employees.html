@@ -1,0 +1,25 @@
+{% extends 'base.html' %}{% from 'forms.html' import token,active with context %}
+{% macro editor(e) %}
+<form method="post" action="/manage/employee">{{token()}}{% if e %}<input type="hidden" name="edit" value="1">{% endif %}
+<div class="fields">
+<label>رقم الموظف<input name="code" required maxlength="64" dir="ltr" {% if e %}readonly value="{{e.code}}"{% endif %}></label>
+<label>الاسم<input name="name" required value="{{e.name if e else ''}}"></label>
+<label>القسم<input name="department" required list="departments" value="{{e.department if e else ''}}"></label>
+<label>تاريخ المباشرة<input type="date" name="since" required value="{{e.since if e else today}}"></label>
+<label>الوردية<select name="shift">{% for t in shifts %}<option value="{{t.id}}" {% if e and t.id==e.shift_id %}selected{% endif %}>{{t.name}}</option>{% endfor %}</select></label>
+<label>الجهاز الأساسي<select name="home"><option value="">غير محدد</option>{% for d in devices %}<option value="{{d.id}}" {% if e and e.home_id==d.id %}selected{% endif %}>{{d.name}} · {{d.branch}}</option>{% endfor %}</select></label>
+{{active(e)}}<button>حفظ الموظف</button></div></form>
+{% endmacro %}
+{% block body %}
+<div class="heading"><div><small>{{employees|length}} موظفاً · يشمل غير النشطين</small><h1>الموظفون</h1></div>
+<button data-dialog="new">إضافة موظف</button></div>
+<datalist id="departments">{% for x in departments %}<option value="{{x}}"></option>{% endfor %}</datalist>
+<dialog id="new" aria-label="موظف جديد"><div class="heading"><h2>موظف جديد</h2><button class="quiet" type="button" data-close>إغلاق ×</button></div>{{editor(none)}}</dialog>
+<section class="panel" x-data="{term:''}">
+<p id="no-staff" role="status" hidden>لم نجد موظفاً. <button type="button" class="quiet" data-clear-staff>مسح البحث</button></p><label>بحث بالاسم أو رقم الموظف أو القسم<input id="staff-search" type="search" x-model="term"></label>
+{% if cdn %}<small x-text="term ? 'البحث عن ' + term : ''"></small>{% endif %}
+{% for e in employees %}<details data-staff="{{e.code}} {{e.name}} {{e.department}}">
+<summary><span class="sr">رقم الموظف</span><bdi class="employee-id" dir="ltr">{{e.code}}</bdi> &nbsp; {{e.name}} · {{e.department}} &nbsp; <span class="badge {{'present' if e.active else 'off'}}">{{'نشط' if e.active else 'معطّل'}}</span></summary>
+{% for device,level,name in roster[e.code] %}<small>{{device}} · {{name or 'اسم غير متاح'}} · الصلاحية على الجهاز {{level if level is not none else 'غير معروفة'}}</small>{% endfor %}
+{{editor(e)}}</details>{% else %}<p>ابدأ بمزامنة الأجهزة لاستيراد الموظفين، أو أضف الموظف يدوياً.</p>{% endfor %}</section>
+{% endblock %}

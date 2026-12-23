@@ -30,7 +30,7 @@ Open [the local login page](http://127.0.0.1:8000/login). Sign in as `admin` wit
 The Windows launcher starts with no configured device on a fresh installation. You can also [run the server directly](hudoor/README.md#start-a-new-live-server).
 
 1. Install Python 3.11 or newer. Wait for any running sync to finish, stop the old server and back up the existing profile.
-2. Extract the repository into a new folder. Run [START_LIVE.cmd](START_LIVE.cmd) to use the checked-out source. The [standalone v2 launcher](RUN_HUDOOR_LIVE.cmd) contains a fixed snapshot of the application.
+2. Download the project using **Code → Download ZIP**. Extract the entire folder, then double-click [START_LIVE.cmd](START_LIVE.cmd). Keep the script alongside `live.py` and the `hudoor` folder.
 3. For a fresh installation, type `NEW` and create an administrator password. The new profile stays under `%LOCALAPPDATA%\Hudoor\Desktop\Live`. To reopen a compatible desktop profile, drag its folder containing `.env` onto `START_LIVE.cmd`. Keep the console open and sign in at the address it prints.
 4. Choose **Devices → Add device**. Enter your own terminal address, port, branch and connection key. Save the device, test the connection and compare the serial number with the terminal. The terminal's **Comm Key** and the web administrator password serve different purposes. Enter the configured device key only in the local application.
 5. Run **Sync now** during a quiet period. Check the counts in **Sync history** and verify employee IDs, start dates and shifts before interpreting absences.
@@ -42,7 +42,7 @@ The Windows launcher starts with no configured device on a fresh installation. Y
 
 When a startup message reports a key mismatch, first locate the original `.env` that belongs to that database. Preserve the original files. Regenerating `SECRET_KEY` would leave previously encrypted terminal keys unreadable.
 
-If the v2 launcher offers `COPY`, check both paths before accepting. It creates a separate working database and keeps the original. Re-enter affected device keys in the working copy and retest each terminal. Future events are saved in that copy. If a working copy already exists, restore the configuration used to create it. See the [recovery guide](hudoor/README.md#backup-and-recovery).
+If the launcher offers `COPY`, check both paths before accepting. It creates a separate working database and keeps the original. Re-enter affected device keys in the working copy and retest each terminal. Future events are saved in that copy. If a working copy already exists, restore the configuration used to create it. See the [recovery guide](hudoor/README.md#backup-and-recovery).
 
 ## Explore the implementation
 
@@ -58,6 +58,6 @@ If the v2 launcher offers `COPY`, check both paths before accepting. It creates 
 
 With the virtual environment active, run `python -m pip install -r requirements-test.txt` and `python -m pytest -q` from `hudoor/`. Tests use temporary storage and simulated terminal traffic.
 
-To rebuild the standalone launcher after source changes, review [the package manifest](hudoor/PROJECT_TREE.txt) and run `python packaging/windows/build.py` from the repository root. The build writes a new file under `dist/` and leaves the original launcher in place.
+The repository ships the source and the Windows start script. To build an optional standalone launcher locally, review [the package manifest](hudoor/PROJECT_TREE.txt) and run `python packaging/windows/build.py` from the repository root. The build writes `dist/RUN_HUDOOR_LIVE.cmd`. A fresh build is required after source changes.
 
 Keep profiles, device credentials, attendance databases, backups and employee reports out of Git and issue attachments.

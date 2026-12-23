@@ -1,0 +1,65 @@
+{% extends 'base.html' %}{% from 'forms.html' import method,token with context %}
+{% macro arabdate(d) %}{{['الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'][d.weekday()]}}، {{d.day}} {{['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'][d.month-1]}} {{d.year}}{% endmacro %}
+{% block body %}
+<div class="heading hero"><div><h1>الحضور اليومي</h1><div class="line muted">{{icon('calendar-days','sm')}}<time datetime="{{today}}">{{arabdate(today)}}</time>{% if mock %}<span class="sample">بيانات تجريبية ليوم كامل</span>{% endif %}</div></div>
+<div class="actions sync-box"><a class="last" href="/history">{% if last %}{{icon('circle-check','sm')}} آخر مزامنة ناجحة <bdi>{{last.finished|clock if last.finished.date()==today else last.finished.strftime('%Y-%m-%d %H:%M')}}</bdi>{% else %}لا توجد مزامنة ناجحة{% endif %}</a><button type="button" data-dialog="sync" {% if busy %}disabled aria-busy="true"{% endif %}>{{icon('refresh-cw','sm')}}{{'تجري المزامنة' if busy else 'مزامنة الآن'}}</button></div></div>
+{% if failed %}<a class="notice bad" href="/history">{{icon('triangle-alert')}} تعذّرت مزامنة {{failed.name}}. راجع السجل قبل اعتماد الغياب.</a>{% endif %}
+{% if desktop and devices|selectattr('active')|selectattr('needs_key')|list %}<a class="notice bad" href="/devices">{{icon('triangle-alert')}} توقفت مزامنة بعض الأجهزة حتى تعيد إدخال مفتاح الاتصال. راجع الأجهزة قبل اعتماد الغياب.</a>{% endif %}
+{% set pct=(100*kpi.present/kpi.total)|round|int if kpi.total else 0 %}
+<section class="metrics" aria-label="مؤشرات اليوم لكل الموظفين">
+<div class="major"><div><div class="line">{{icon('user-round-check')}}<h2>حضور اليوم</h2></div><div class="tally"><strong>{{kpi.present}}</strong><span>من {{kpi.total}} موظفاً</span></div></div>
+<div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="48" pathLength="100"/><circle cx="60" cy="60" r="48" pathLength="100" stroke-dasharray="{{pct}} 100" transform="rotate(-90 60 60)" {% if not pct %}visibility="hidden"{% endif %}/></svg><bdi dir="ltr">{{(pct|string)+'%' if kpi.total else '—'}}</bdi></div></div>
+{% for k,label,ic in [('late','متأخرون','alarm-clock'),('missing','بصمة ناقصة','fingerprint'),('absent','غائبون','user-round-x')] %}
+<a class="metric {{k}}" href="/?state={{k}}#log" aria-label="{{label}} اليوم، {{kpi[k]}}، عرض السجل">
+<div class="line"><span class="tile">{{icon(ic,'lg')}}</span><h2>{{label}}</h2></div><div class="count"><strong>{{kpi[k]}}</strong><span class="peek">عرض السجل {{icon('arrow-left','sm direction')}}</span></div></a>
+{% endfor %}</section>
+{% if not mock %}<p class="caution">{{icon('info','sm')}} تأكد من اكتمال مزامنة البوابات بعد نهاية الوردية قبل اعتماد الغياب.</p>{% endif %}
+<section class="panel log" id="log" aria-labelledby="log-title">
+<div class="heading"><div class="line"><h2 id="log-title">سجل الحضور</h2><span class="number" id="total" aria-live="polite">{{total}} سجل</span></div>
+<a class="button quiet excel" href="/report.xlsx?{{q}}">{{icon('file-spreadsheet')}}تصدير Excel</a></div>
+<form method="get" action="/#log" id="filters" role="search">
+<div class="line toolbar">
+<div class="control search"><button class="ghost square lookup-button" type="submit" aria-label="تطبيق البحث">{{icon('search')}}</button><input id="lookup" type="search" list="staff" autocomplete="off" placeholder="ابحث بالاسم أو رقم الموظف" aria-label="ابحث بالاسم أو رقم الموظف" value="{% for e in employees if e.code==f.employee %}{{e.name}} · {{e.code}}{% endfor %}">
+<datalist id="staff">{% for e in employees if e.active %}<option value="{{e.name}} · {{e.code}}" data-code="{{e.code}}" data-name="{{e.name}}"></option>{% endfor %}</datalist>
+<input type="hidden" name="employee" value="{{f.employee}}"></div>
+<div class="control drop">{{icon('building-2','sm')}}<select name="department" aria-label="القسم"><option value="">كل الأقسام</option>{% for d in departments %}<option {% if d==f.department %}selected{% endif %}>{{d}}</option>{% endfor %}</select>{{icon('chevron-down','sm')}}</div>
+<div class="control drop">{{icon('list-filter','sm')}}<select name="state" aria-label="الحالة"><option value="">كل الحالات</option>{% for k,v in states.items() %}<option value="{{k}}" {% if k==f.state %}selected{% endif %}>{{v}}</option>{% endfor %}</select>{{icon('chevron-down','sm')}}</div>
+<button type="button" class="quiet range" data-dialog="dates">{{icon('calendar-days','sm')}}<bdi id="period">{{'اليوم' if f.start==today and f.end==today else f.start if f.start==f.end else 'فترة محددة'}}</bdi>{{icon('chevron-down','sm')}}</button>
+<button type="button" aria-label="فلترة حسب الفرع والجهاز" data-dialog="extras" class="quiet square" title="الفرع والجهاز">{{icon('sliders-horizontal')}}</button>
+</div>
+<div class="applied" {% if not (f.branch or f.device or f.employee or f.department or f.state or f.start!=today or f.end!=today) %}hidden{% endif %}>
+<span id="scope"><bdi dir="ltr">{{f.start}} / {{f.end}}</bdi> {{f.branch}} {% for d in devices if d.id==f.device %} · {{d.name}}{% endfor %}</span>
+<a data-reset href="/#log">{{icon('rotate-ccw','sm')}} مسح الفلاتر</a></div>
+<dialog id="dates" aria-labelledby="dates-h"><div class="heading"><h2 id="dates-h">فترة التقرير</h2>{{close()}}</div>
+<div class="fields"><label>من تاريخ<input type="date" min="2000-01-01" max="2099-12-31" name="start" required value="{{f.start}}"></label>
+<label>إلى تاريخ<input type="date" min="2000-01-01" max="2099-12-31" name="end" required value="{{f.end}}"></label></div>
+<div class="actions"><button type="submit">تطبيق الفترة</button><button type="button" class="quiet" data-days="1">اليوم</button><button type="button" class="quiet" data-days="7">آخر 7 أيام</button></div></dialog>
+<dialog id="extras" aria-labelledby="more-h"><div class="heading"><h2 id="more-h">الفرع والجهاز</h2>{{close()}}</div><div class="fields">
+<label>الفرع<select name="branch"><option value="">كل الفروع</option>{% for b in branches %}<option {% if b==f.branch %}selected{% endif %}>{{b}}</option>{% endfor %}</select></label>
+<label>الجهاز<select name="device"><option value="">كل الأجهزة</option>{% for d in devices %}<option value="{{d.id}}" {% if d.id==f.device %}selected{% endif %}>{{d.name}}</option>{% endfor %}</select></label></div>
+<button>تطبيق الفلاتر</button></dialog></form>
+<div class="scroll" tabindex="0" role="region" aria-label="بيانات الحضور"><table class="attendance">
+<thead><tr>{% for h in ['الموظف','رقم الموظف','التاريخ','الحضور','الانصراف','المدة','التحقق','التأخير','مبكر','الحالة','التفاصيل'] %}<th scope="col" {% if loop.last %}class="endcol"{% endif %}>{% if loop.last %}<span class="sr">{{h}}</span>{% else %}{{h}}{% endif %}</th>{% endfor %}</tr></thead>
+<tbody>{% for r in records %}{% set e=r.employee %}{% set link='/raw?employee='~(e.code|urlencode)~'&day='~r.day %}
+<tr {% if preview %}data-idx="{{loop.index0}}"{% endif %}>
+<td class="who"><a class="person" data-raw href="{{link}}"><span aria-hidden="true" class="avatar tone-{{loop.index0%5}}">{{e.name[:1]}}{{e.name.split()[-1][:1] if e.name.split()|length>1 else ''}}</span>
+<span>{{e.name}}<small>{{e.department}} · {{r.branch}}</small></span></a></td>
+<td data-label="رقم الموظف"><bdi class="employee-id" dir="ltr">{{e.code}}</bdi></td>
+<td data-label="التاريخ"><time dir="ltr">{{r.day}}</time></td>
+<td data-label="الحضور"><bdi>{{r.first|clock}}</bdi></td><td data-label="الانصراف"><bdi>{{r.last|clock}}</bdi></td><td data-label="المدة"><bdi>{{r.duration if r.last else '—'}}</bdi></td>
+<td data-label="التحقق"><div class="methods">{% for m in r.methods %}{{method(m)}}{% else %}—{% endfor %}</div></td>
+<td data-label="التأخير"><span class="{{'delay' if r.delay else 'muted'}}">{{(r.delay|string)+' د' if r.delay else '—'}}</span></td>
+<td data-label="خروج مبكر">{{(r.early|string)+' د' if r.early else '—'}}</td>
+<td data-label="الحالة"><div class="statuses">{% for k in r.flags %}<span class="badge {{k}}">{{states[k]}}</span>{% endfor %}</div>{% if r.holiday %}<small>{{r.holiday}}</small>{% endif %}</td>
+<td class="endcol"><a class="ghost square" data-raw href="{{link}}" aria-label="عرض بصمات {{e.name}} رقم {{e.code}} بتاريخ {{r.day}}">{{icon('chevron-left','direction')}}</a></td></tr>{% endfor %}</tbody>
+</table></div>
+<div id="empty" class="empty" {% if records %}hidden{% endif %}>{{icon('inbox','lg')}}<h3>لا توجد سجلات مطابقة</h3>{% if desktop and not employees %}<p>لم تُستورد بيانات الموظفين بعد. اختبر جهاز البصمة ثم شغّل أول مزامنة.</p><a class="button quiet" href="/devices">فتح الأجهزة</a>{% else %}<p>قد تكون الفترة خارج أيام مباشرة الموظفين.</p><a class="button quiet" href="/#log" data-reset>العودة إلى اليوم</a>{% endif %}</div>
+<div class="pager"><span>الصفحة <bdi>{{number}}</bdi> من <bdi>{{[(total+49)//50,1]|max}}</bdi></span><div class="actions">
+{% if number>1 %}<a class="button quiet" href="/?{{q}}&amp;p={{number-1}}#log">السابق</a>{% endif %}{% if number*50<total %}<a class="button quiet" href="/?{{q}}&amp;p={{number+1}}#log">التالي</a>{% endif %}</div></div>
+</section>
+<dialog id="sync" aria-labelledby="sync-title"><div class="heading"><h2 id="sync-title">مزامنة الآن</h2>{{close()}}</div>
+<p>{{'عملية تجريبية ببيانات محاكاة. لن تتصل بأي جهاز.' if mock else 'اترك التاريخين فارغين لكل السجلات. قد يتوقف استقبال البصمات مؤقتاً أثناء القراءة.'}}</p>
+<form action="/sync" method="post">{{token()}}
+<label>الجهاز<select name="device"><option value="">كل الأجهزة النشطة</option>{% for d in devices if d.active %}<option value="{{d.id}}">{{d.name}}</option>{% endfor %}</select></label>
+<div class="fields"><label>من<input type="date" name="start"></label><label>إلى<input type="date" name="end"></label></div><button>{{icon('refresh-cw','sm')}} بدء المزامنة</button></form></dialog>
+{% endblock %}
